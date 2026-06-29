@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Заповедник Утриш</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+    
+        :root {
+            --page-bg: #f4f7f1;
+            --sidebar-bg: #17351f;
+            --sidebar-bg-2: #214a2c;
+            --card-bg: #ffffff;
+            --card-bg-soft: #eef6ef;
+            --card-border: #dbe8dc;
+            --text-main: #203027;
+            --text-soft: #65746b;
+            --green: #2a5d3c;
+            --green-dark: #1d6f3a;
+            --green-light: #dff2e4;
+            --sand: #ffffff;
+            --shadow: 0 18px 42px rgba(30, 57, 37, 0.12);
+            --radius-xl: 28px;
+            --radius-lg: 22px;
+            --radius-md: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background:
+                radial-gradient(circle at top right, rgba(47, 158, 85, 0.16), transparent 28rem),
+                linear-gradient(180deg, #f8fbf5 0%, var(--page-bg) 100%);
+            color: var(--text-main);
+            display: flex;
+        }
+
+        .sidebar {
+            width: 292px;
+            background: linear-gradient(180deg, var(--sidebar-bg) 0%, var(--sidebar-bg-2) 100%);
+            padding: 22px 18px;
+            height: 100vh;
+            position: fixed;
+            overflow-y: auto;
+            box-shadow: 8px 0 30px rgba(23, 53, 31, 0.16);
+        }
+
+        .sidebar h2 {
+            color: #ffffff;
+            margin: 0 0 16px;
+            font-size: 22px;
+            letter-spacing: 0.01em;
+        }
+
+        .sidebar-note {
+            margin: 0 0 18px;
+            color: rgba(255, 255, 255, 0.68);
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        .sidebar-btn {
+            display: block;
+            width: 100%;
+            padding: 10px 13px;
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, 0.10);
+            color: white;
+            text-decoration: none;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 14px;
+            font-weight: 700;
+            font-size: 13px;
+            line-height: 1.25;
+            transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .sidebar-btn:hover {
+            background: rgba(255, 255, 255, 0.18);
+            border-color: rgba(255, 255, 255, 0.28);
+            transform: translateX(3px);
+        }
+
+        .sidebar-btn.primary,
+        .sidebar-btn.download,
+        .sidebar-btn.official {
+            padding: 13px 15px;
+            margin-bottom: 11px;
+            border-radius: 17px;
+            font-size: 15px;
+            font-weight: 850;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+        }
+
+        .sidebar-btn.primary {
+            background: #ffffff;
+            color: var(--green-dark);
+            border-color: #ffffff;
+        }
+
+        .sidebar-btn.download {
+            background: #ffe8c1;
+            color: #17351f;
+            border-color: rgba(255, 255, 255, 0.28);
+        }
+
+        .sidebar-btn.official {
+            background: #ffe8c1;
+            color: #17351f;
+            border-color: rgba(255, 255, 255, 0.34);
+        }
+
+
+        .sidebar-section-title {
+            margin: 18px 0 10px;
+            color: rgba(255, 255, 255, 0.58);
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .main-content {
+            flex: 1;
+            margin-left: 292px;
+            padding: 34px 26px 52px;
+        }
+
+        .page-shell {
+            width: 100%;
+            max-width: 1180px;
+            margin: 0 auto;
+        }
+
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            margin: -34px -26px 22px;
+            padding: 12px 30px;
+            border-radius: 0 0 18px 18px;
+            background: linear-gradient(180deg, rgba(23, 53, 31, 0.70) 0%, rgba(33, 74, 44, 0.70) 100%);
+            color: #ffffff;
+            overflow: hidden;
+            box-shadow: 0 10px 24px rgba(23, 53, 31, 0.18);
+            backdrop-filter: blur(8px);
+        }
+
+
+        .site-header p {
+            position: relative;
+            margin: 0 0 4px;
+            font-weight: 800;
+            letter-spacing: 0.10em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.78);
+            font-size: 10px;
+        }
+
+        .site-header h1 {
+            position: relative;
+            max-width: 780px;
+            margin: 0;
+            font-size: clamp(24px, 3vw, 34px);
+            line-height: 1.05;
+        }
+
+        .reserve-card,
+        .topic-section {
+            background: rgba(255, 255, 255, 0.88);
+            border: 1px solid rgba(219, 232, 220, 0.9);
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .reserve-card {
+            padding: 28px;
+            margin-bottom: 24px;
+        }
+
+        .reserve-description {
+            margin: 0 0 18px;
+            max-width: 980px;
+            font-size: clamp(16px, 1.45vw, 18px);
+            line-height: 1.65;
+            color: #304238;
+            font-weight: 500;
+        }
+
+        .reserve-kicker {
+            margin: 0 0 10px;
+            color: var(--green-dark);
+            font-size: 13px;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .reserve-card h2 {
+            margin: 0 0 12px;
+            color: #17351f;
+            font-size: clamp(24px, 3vw, 34px);
+            line-height: 1.1;
+        }
+
+        .key-facts {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin: 22px 0 0;
+            padding-top: 18px;
+            border-top: 1px solid rgba(29, 111, 58, 0.14);
+            align-items: stretch;
+        }
+
+        .fact-pill {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            min-height: 64px;
+            padding: 12px 18px;
+            background: transparent;
+            border: 1.5px solid rgba(29, 111, 58, 0.28);
+            border-radius: 18px;
+            color: var(--text-main);
+            font-size: 15px;
+            line-height: 1.2;
+        }
+
+        .fact-pill span {
+            margin-bottom: 5px;
+            color: var(--text-soft);
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .fact-pill strong {
+            color: var(--green-dark);
+            font-size: clamp(18px, 1.65vw, 22px);
+            font-weight: 900;
+        }
+
+        .content-intro {
+            margin: 30px 0 18px;
+        }
+
+        .content-intro h2 {
+            margin: 0 0 10px;
+            font-size: clamp(26px, 3.4vw, 38px);
+            color: #17351f;
+        }
+
+        .content-intro p {
+            margin: 0;
+            max-width: 880px;
+            color: var(--text-soft);
+            font-size: 17px;
+            line-height: 1.65;
+        }
+
+        .topic-list {
+            display: grid;
+            gap: 24px;
+        }
+
+        .topic-section {
+            display: grid;
+            grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+            gap: 0;
+            scroll-margin-top: 84px;
+        }
+
+        .topic-text {
+            padding: 30px;
+        }
+
+
+        .topic-section h2 {
+            margin: 0 0 16px;
+            color: #17351f;
+            font-size: clamp(24px, 2.9vw, 34px);
+            line-height: 1.14;
+        }
+
+        .topic-section p {
+            margin: 0 0 12px;
+            color: #35483d;
+            font-size: 16px;
+            line-height: 1.7;
+        }
+
+        .topic-image-wrap {
+            position: relative;
+            min-height: 100%;
+            background: linear-gradient(135deg, var(--sand), var(--green-light));
+            display: flex;
+            align-items: stretch;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .topic-image-wrap img {
+            width: 100%;
+            height: 100%;
+            min-height: 360px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .topic-image-wrap img.is-missing {
+            display: none;
+        }
+
+        .image-placeholder {
+            width: 100%;
+            min-height: 360px;
+            padding: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #31513b;
+            font-weight: 800;
+            line-height: 1.45;
+        }
+
+        @media (max-width: 980px) {
+            body {
+                display: block;
+            }
+
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+                max-height: none;
+                border-radius: 0 0 24px 24px;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 22px 14px 42px;
+            }
+
+            .topic-section {
+                grid-template-columns: 1fr;
+            }
+
+            .topic-image-wrap {
+                order: -1;
+            }
+        }
+
+        @media (max-width: 720px) {
+            .site-header {
+                margin: -18px -18px 18px;
+                padding: 10px 18px;
+                border-radius: 0 0 16px 16px;
+            }
+
+            .site-header h1 {
+                font-size: clamp(22px, 7vw, 30px);
+            }
+
+            .reserve-card,
+            .topic-text {
+                padding: 22px;
+            }
+
+            .key-facts {
+                grid-template-columns: 1fr;
+            }
+
+            .fact-pill {
+                min-height: 60px;
+            }
+
+            .topic-image-wrap img,
+            .image-placeholder {
+                min-height: 240px;
+            }
+        }
+    </style>
+</head>
+<body>
+<aside class="sidebar">
+<!-- <h2>Главные разделы</h2> -->
+<a class="sidebar-btn primary" href="dashboard.html">Дашборд</a>
+<a class="sidebar-btn primary" href="map.html">Интерактивная карта</a>
+<a class="sidebar-btn download" download="utrish-boundaries.geojson" href="vectormap.geojson" rel="noopener noreferrer" target="_blank">Скачать границы</a>
+<a class="sidebar-btn official" href="https://utrishgpz.ru/" rel="noopener noreferrer" target="_blank">Перейти на официальный сайт заповедника</a>
+<div class="sidebar-section-title">Разделы</div>
+<a class="sidebar-btn" href="#geology">Геологическое и тектоническое строение</a>
+<a class="sidebar-btn" href="#hydrogeology">Гидрогеологическое строение</a>
+<a class="sidebar-btn" href="#relief">Рельеф</a>
+<a class="sidebar-btn" href="#soils">Почвы</a>
+<a class="sidebar-btn" href="#climate">Климат</a>
+<a class="sidebar-btn" href="#vegetation-belts">Высотные пояса растительности</a>
+<a class="sidebar-btn" href="#rare-plants">Редкие и уязвимые виды растений</a>
+<a class="sidebar-btn" href="#endemic-forests">Леса с доминированием эндемичных видов</a>
+<a class="sidebar-btn" href="#rare-animals">Редкие и уязвимые виды животных</a>
+<a class="sidebar-btn" href="#heritage">Объекты культурно-исторического наследия</a>
+<a class="sidebar-btn" href="#anthropogenic">Антропогенное воздействие</a>
+<a class="sidebar-btn" href="#custom-template">Геопортал Global Forest Watch</a>
+</aside>
+<div class="main-content">
+<header class="site-header">
+<p>Информационный ресурс</p>
+<h1>Заповедник Утриш</h1>
+</header>
+<div class="page-shell">
+<main class="reserve-card">
+<div class="reserve-header">
+<p class="reserve-kicker">О территории</p>
+<h2>Государственный природный заповедник «Утриш»</h2>
+<p class="reserve-description">Особо охраняемая природная территория федерального значения в Краснодарском крае. Сайт объединяет тематические карты и справочные материалы для анализа природных условий территории.</p>
+<div aria-label="Ключевые сведения о заповеднике" class="key-facts">
+<div class="fact-pill"><span>Основан:</span> <strong>2010</strong></div>
+<div class="fact-pill"><span>Площадь:</span> <strong>11 340,03 га</strong></div>
+<div class="fact-pill"><span>Статус:</span> <strong>федеральный заповедник</strong></div>
+</div>
+</div>
+</main>
+<section aria-label="Описание карт дашборда" class="content-intro">
+<h2>Описание тематических карт и показателей</h2>
+<p>Ниже приведены краткие пояснения к тематическим картам. Каждый раздел показывает назначение слоя, его значение для анализа территории и возможные практические выводы.</p>
+</section>
+<div class="topic-list">
+<section class="topic-section" id="geology">
+<div class="topic-text">
+<h2>Геологическое и тектоническое строение</h2>
+<p>Геологическое и тектоническое строение показывает состав пород, разломы и особенности формирования территории. Карта важна для понимания связи между породами, рельефом, почвами и растительностью. Она помогает выявлять участки, чувствительные к эрозии, оползневым процессам и другим природным рискам, а также использовать геологическую основу при комплексной оценке устойчивости природных комплексов.</p>
+</div>
+<div class="topic-image-wrap">
+<img alt="Геологическое и тектоническое строение" src="illustrations/image1.png"/>
+</div>
+</section>
+<section class="topic-section" id="hydrogeology">
+<div class="topic-text">
+<h2>Гидрогеологическое строение</h2>
+<p>Гидрогеологическая карта отражает условия залегания и движения подземных вод. Она показывает связь водного режима с породами, разломами, рельефом и прибрежным положением территории. Слой помогает определять участки возможного переувлажнения, дефицита влаги, выхода родников и повышенной уязвимости к загрязнению. Эти данные важны для экологического мониторинга и планирования охранных мероприятий.</p>
+</div>
+<div class="topic-image-wrap">
+<img alt="Гидрогеологическое строение" src="illustrations/image2.png"/>
+</div>
+</section>
+<section class="topic-section" id="relief">
+<div class="topic-text">
+<h2>Рельеф</h2>
+<p>Карта рельефа показывает высотные различия, уклоны, долины, балки и прибрежные формы территории. Рельеф определяет сток воды, развитие эрозии, микроклимат и размещение почвенно-растительных комплексов. Слой помогает выделять участки повышенной чувствительности к тропиночной нагрузке, строительному воздействию и смыву почв, а также объяснять пространственные различия природных условий.</p>
+</div>
+<div class="topic-image-wrap">
+<img alt="Рельеф" src="illustrations/image3.png"/>
+</div>
+</section>
+<section class="topic-section" id="soils">
+<div class="topic-text">
+<h2>Почвы</h2>
+<p>Карта почв показывает распределение почвенных типов и их связь с рельефом, породами, увлажнением и растительностью. Она помогает определить участки с разной мощностью, каменистостью и устойчивостью почвенного покрова. Слой важен для оценки риска эрозии, деградации и уплотнения почв, а также для анализа условий существования растительных сообществ.</p>
+</div>
+<div class="topic-image-wrap">
+<img alt="Почвы" src="illustrations/image4.png"/>
+</div>
+</section>
+<section class="topic-section" id="climate">
+<div class="topic-text">
+<h2>Климат</h2>
+<p>Климатический слой отражает пространственные различия температурного режима, влажности и условий прогрева территории. На климат влияют Черное море, горный рельеф и экспозиция склонов. Карта помогает объяснить распределение растительных поясов, редких видов и участков с повышенной засушливостью. Эти данные важны для оценки природных рисков, включая пожарную опасность и уязвимость экосистем к изменению условий среды.</p>
+</div>
+<div class="topic-image-wrap">
+<img alt="Климат" src="illustrations/image5.png"/>
+</div>
+</section>
+<section class="topic-section" id="vegetation-belts">
+<div class="topic-text">
+<h2>Высотные пояса растительности</h2>
+<p>Карта высотных поясов растительности показывает, как растительные сообщества меняются в зависимости от высоты, рельефа, климата и увлажнения. Она помогает проследить вертикальную структуру природных комплексов и определить участки с различными экологическими условиями. Слой используется для сопоставления растительности с почвами, рельефом и климатом, а также для оценки устойчивости экосистем.</p>
+</div>
+<div class="topic-image-wrap">
+<img alt="Высотные пояса растительности" src="illustrations/image7.png"/>
+</div>
+</section>
+<section class="topic-section" id="rare-plants">
+<div class="topic-text">
+<h2>Редкие и уязвимые виды растений</h2>
+<p>Карта редких и уязвимых видов растений показывает участки с высокой природоохранной значимостью. Она помогает определить местообитания, где требуется контроль посещаемости, мониторинг состояния популяций и ограничение негативного воздействия. Сопоставление этой карты с рельефом, почвами и антропогенной нагрузкой позволяет выявлять факторы, влияющие на распространение редких видов и зоны потенциального риска.</p>
+</div>
+<div class="topic-image-wrap">
+<img alt="Редкие и уязвимые виды растений" src="illustrations/image8.png"/>
+</div>
+</section>
+<section class="topic-section" id="endemic-forests">
+<div class="topic-text">
+<h2>Леса с доминированием эндемичных видов деревьев и кустарников</h2>
+<p>Карта лесов с доминированием эндемичных видов показывает наиболее ценные древесно-кустарниковые сообщества заповедника. Эти участки важны для сохранения биоразнообразия, защиты почв от эрозии и поддержания микроклимата. Слой помогает выделять приоритетные зоны охраны, сопоставлять их с данными о потере древесного покрова и оценивать устойчивость лесных экосистем к природным и антропогенным воздействиям.</p>
+</div>
+<div class="topic-image-wrap">
+<img alt="Леса с доминированием эндемичных видов деревьев и кустарников" src="illustrations/image9.png"/>
+</div>
+</section>
+<section class="topic-section" id="rare-animals">
+<div class="topic-text">
+<h2>Охраняемые в заповеднике редкие и уязвимые виды животных</h2>
+<p>Карта редких и уязвимых видов животных отражает размещение ценных местообитаний и участков, важных для питания, размножения и укрытия животных. Она помогает выявлять территории, где необходимо снижать беспокойство, контролировать посещаемость и сохранять целостность природной среды. Сопоставление с картами антропогенного воздействия и растительности позволяет определить потенциальные конфликтные зоны и приоритеты мониторинга.</p>
+</div>
+<div class="topic-image-wrap">
+<img alt="Охраняемые редкие и уязвимые виды животных" src="illustrations/image10.png"/>
+</div>
+</section>
+<section class="topic-section" id="heritage">
+<div class="topic-text">
+<h2>Объекты культурно-исторического наследия</h2>
+<p>Карта объектов культурно-исторического наследия показывает участки, имеющие природную и историческую ценность. Она помогает учитывать археологические, памятные и историко-ландшафтные объекты при анализе территории и планировании режима охраны. Слой важен для оценки уязвимости объектов к эрозии, оползням и нерегулируемому посещению, а также для подготовки справочных и образовательных материалов.</p>
+</div>
+<div class="topic-image-wrap">
+<img alt="Объекты культурно-исторического наследия" src="illustrations/image11.png"/>
+</div>
+</section>
+<section class="topic-section" id="anthropogenic">
+<div class="topic-text">
+<h2>Антропогенное воздействие на природные комплексы заповедника</h2>
+<p>Карта антропогенного воздействия показывает участки, где природные комплексы испытывают нагрузку от рекреации, транспортной доступности, тропиночной сети и других факторов. Она помогает выявлять зоны повышенного риска, требующие контроля, мониторинга и дополнительных охранных мер. Сопоставление с картами редких видов, лесов, почв и рельефа позволяет оценить, где воздействие человека может приводить к наибольшим экологическим последствиям.</p>
+</div>
+<div class="topic-image-wrap">
+<img alt="Антропогенное воздействие на природные комплексы заповедника" src="illustrations/image12.png"/>
+</div>
+</section>
+<!-- ШАБЛОН НОВОГО БЛОКА: измените id, заголовок, текст и при необходимости замените placeholder на <img src="illustrations/your-image.png" alt="..."/>. -->
+<section class="topic-section" id="custom-template">
+<div class="topic-text">
+<h2>Геопортал Global Forest Watch</h2>
+<p>Global Forest Watch — это геопортал, предназначенный для мониторинга состояния лесов и анализа изменений лесного покрова на основе спутниковых данных. В ходе работы был выполнен анализ территории заповедника с использованием данных о потере лесного покрова за разные годы. На основе полученной информации проведена оцифровка участков с зафиксированными изменениями и созданы карты,  показывающие изменения древесного покрова на территории заповедника.</p>
+
+</div>
+<div class="topic-image-wrap">
+<div class="image-placeholder"><img src="illustrations/image13.png" alt="Описание изображения"/>
+</div>
+</section>
+</div>
+</div>
+</div>
+</body>
+</html>

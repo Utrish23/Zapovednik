@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интерактивная карта — Заповедник Утриш</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        .leaflet-control-attribution {
+    display: none !important;
+}
+        :root {
+            --accent: #2f9e55;
+            --accent-dark: #1d6f3a;
+            --sidebar-bg: #17351f;
+            --sidebar-bg-2: #214a2c;
+            --page-bg: #f4f7f1;
+            --panel-bg: #ffffff;
+            --panel-border: #dbe8dc;
+            --panel-shadow: 0 18px 42px rgba(30, 57, 37, 0.12);
+            --text-main: #203027;
+            --text-soft: #65746b;
+            --surface-soft: #eef6ef;
+        }
+
+        * { box-sizing: border-box; }
+        html, body { height: 100%; }
+
+        body {
+            margin: 0;
+            padding: 72px 24px 24px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background:
+                radial-gradient(circle at top right, rgba(47, 158, 85, 0.16), transparent 28rem),
+                linear-gradient(180deg, #f8fbf5 0%, var(--page-bg) 100%);
+            color: var(--text-main);
+        }
+
+        .home-link {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 2500;
+            background: linear-gradient(180deg, var(--sidebar-bg) 0%, var(--sidebar-bg-2) 100%);
+            color: #ffffff;
+            text-decoration: none;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 800;
+            box-shadow: 0 10px 24px rgba(23, 53, 31, 0.22);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+
+        .home-link:hover {
+            background: #214a2c;
+            transform: translateY(-1px);
+            box-shadow: 0 12px 28px rgba(23, 53, 31, 0.26);
+        }
+
+        .map-container {
+            width: 100%;
+            height: calc(100vh - 96px);
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid var(--panel-border);
+            border-radius: 24px;
+            box-shadow: var(--panel-shadow);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .map-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 16px 18px 12px;
+            border-bottom: 1px solid rgba(47, 158, 85, 0.10);
+            background: rgba(238, 246, 239, 0.68);
+            flex-shrink: 0;
+        }
+
+        .map-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .panel-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+        .icon-btn,
+        .map-tool-btn {
+            border: 1px solid rgba(47, 158, 85, 0.22);
+            background: #ffffff;
+            color: var(--text-main);
+            border-radius: 999px;
+            cursor: pointer;
+            transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .icon-btn:hover,
+        .map-tool-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(47, 158, 85, 0.18);
+        }
+
+        .icon-btn {
+            width: 42px;
+            height: 42px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+
+        .icon-btn svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .icon-btn .icon-collapse { display: none; }
+        .icon-btn.is-fullscreen .icon-expand { display: none; }
+        .icon-btn.is-fullscreen .icon-collapse { display: block; }
+
+        .map-body {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+        }
+
+        #leafletMap { width: 100%; height: 100%; }
+
+        .map-toolbar {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            z-index: 1000;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            max-width: min(760px, calc(100% - 28px));
+            padding: 0;
+            border: none;
+            border-radius: 0;
+            background: transparent;
+            box-shadow: none;
+            backdrop-filter: none;
+        }
+
+        .map-tool-btn {
+            width: 40px;
+            height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            font-size: 18px;
+            font-weight: 800;
+            line-height: 1;
+            box-shadow: 0 8px 18px rgba(30, 57, 37, 0.12);
+        }
+
+        .map-tool-btn.export {
+            width: auto;
+            min-width: 152px;
+            padding: 0 16px;
+            font-size: 13px;
+            line-height: 1.1;
+            white-space: nowrap;
+        }
+
+        .map-tool-btn.active,
+        .map-tool-btn.export {
+            background: var(--accent);
+            color: #ffffff;
+            border-color: var(--accent);
+        }
+
+        .map-tool-btn.clear { background: #f2eadc; color: #17351f; }
+        .map-tool-btn.export:hover { background: var(--accent-dark); }
+
+        .map-status {
+            position: absolute;
+            right: 14px;
+            bottom: 14px;
+            z-index: 1000;
+            max-width: min(520px, calc(100% - 28px));
+            padding: 9px 13px;
+            border-radius: 14px;
+            background: rgba(32, 48, 39, 0.86);
+            color: #ffffff;
+            font-size: 12px;
+            line-height: 1.45;
+            pointer-events: none;
+            box-shadow: 0 10px 22px rgba(23, 53, 31, 0.18);
+        }
+
+        .map-status.is-hidden { display: none; }
+
+        .leaflet-container { font: inherit; }
+        .leaflet-interactive.measure-line { pointer-events: none; }
+
+        .map-container:fullscreen,
+        .map-container:-webkit-full-screen {
+            width: 100vw;
+            height: 100vh;
+            padding: 0;
+            border-radius: 0;
+            border: none;
+        }
+
+        .map-container:fullscreen .map-header,
+        .map-container:-webkit-full-screen .map-header { padding: 16px 20px 12px; }
+
+        .map-container:fullscreen .map-body,
+        .map-container:-webkit-full-screen .map-body { height: calc(100vh - 74px); }
+
+        @media (max-width: 720px) {
+            body { padding: 76px 12px 12px; }
+            .map-header { padding: 14px 14px 10px; }
+            .map-title { font-size: 16px; }
+            .map-body { display: flex; flex-direction: column; }
+            .map-toolbar {
+                position: static;
+                max-width: none;
+                margin: 10px 12px 0;
+                justify-content: flex-start;
+            }
+            #leafletMap { min-height: 360px; }
+            .map-status {
+                position: static;
+                margin: 10px 12px 12px;
+                max-width: none;
+                pointer-events: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="home-link">← Главная</a>
+
+    <div class="map-container" id="mapPanel">
+        <div class="map-header">
+            <h2 class="map-title">Интерактивная карта заповедника</h2>
+            <div class="panel-actions">
+                <button id="mapFullscreenBtn" class="icon-btn" type="button" aria-label="Развернуть карту на весь экран" title="Развернуть карту на весь экран">
+                    <svg class="icon-expand" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M8 3H3v5"></path><path d="M3 3l7 7"></path><path d="M16 3h5v5"></path><path d="M21 3l-7 7"></path><path d="M8 21H3v-5"></path><path d="M3 21l7-7"></path><path d="M16 21h5v-5"></path><path d="M21 21l-7-7"></path>
+                    </svg>
+                    <svg class="icon-collapse" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M9 9H4V4"></path><path d="M4 4l6 6"></path><path d="M15 9h5V4"></path><path d="M20 4l-6 6"></path><path d="M9 15H4v5"></path><path d="M4 20l6-6"></path><path d="M15 15h5v5"></path><path d="M20 20l-6-6"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div class="map-body">
+            <div id="leafletMap"></div>
+            <div class="map-toolbar" aria-label="Инструменты интерактивной карты">
+                <button id="measureBtn" class="map-tool-btn" type="button" aria-label="Линейка" title="Линейка">📏</button>
+                <button id="drawPointBtn" class="map-tool-btn" type="button" aria-label="Добавить точку" title="Добавить точку">●</button>
+                <button id="drawLineBtn" class="map-tool-btn" type="button" aria-label="Нарисовать линию" title="Нарисовать линию">╱</button>
+                <button id="drawPolygonBtn" class="map-tool-btn" type="button" aria-label="Нарисовать полигон" title="Нарисовать полигон">▱</button>
+                <button id="finishDrawBtn" class="map-tool-btn" type="button" aria-label="Завершить построение" title="Завершить построение">✓</button>
+                <button id="clearDrawBtn" class="map-tool-btn clear" type="button" aria-label="Очистить отрисованные объекты" title="Очистить отрисованные объекты">🗑</button>
+                <button id="exportShpBtn" class="map-tool-btn export" type="button">Скачать Shapefile</button>
+            </div>
+            <div id="mapStatus" class="map-status is-hidden" aria-live="polite"></div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/shp-write@0.3.2/shpwrite.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof L === 'undefined') return;
+
+            const mapPanel = document.getElementById('mapPanel');
+            const fullscreenBtn = document.getElementById('mapFullscreenBtn');
+            const status = document.getElementById('mapStatus');
+            const buttons = {
+                measure: document.getElementById('measureBtn'),
+                point: document.getElementById('drawPointBtn'),
+                line: document.getElementById('drawLineBtn'),
+                polygon: document.getElementById('drawPolygonBtn'),
+                finish: document.getElementById('finishDrawBtn'),
+                clear: document.getElementById('clearDrawBtn'),
+                export: document.getElementById('exportShpBtn')
+            };
+
+            const map = L.map('leafletMap', {
+                zoomControl: true,
+                attributionControl: true,
+                doubleClickZoom: false
+            }).setView([44.75, 37.45], 11);
+
+            const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(map);
+
+            const boundaryGroup = L.layerGroup().addTo(map);
+            const drawnGroup = L.featureGroup().addTo(map);
+            const measureGroup = L.featureGroup().addTo(map);
+
+            L.control.layers({ 'OpenStreetMap': osm }, {
+                'Границы заповедника': boundaryGroup,
+                'Отрисованные объекты': drawnGroup,
+                'Измерения': measureGroup
+            }, { collapsed: true }).addTo(map);
+
+            function setStatus(text, visible = false) {
+                if (!status) return;
+                status.textContent = text || '';
+                status.classList.toggle('is-hidden', !visible || !text);
+            }
+
+            fetch('vectormap.geojson')
+                .then((response) => {
+                    if (!response.ok) throw new Error('Файл vectormap.geojson не найден');
+                    return response.json();
+                })
+                .then((data) => {
+                    const boundary = L.geoJSON(data, {
+                        interactive: false,
+                        style: () => ({
+                            color: '#1d6f3a',
+                            weight: 2,
+                            opacity: 1,
+                            fillColor: '#2f9e55',
+                            fillOpacity: 0.16
+                        })
+                    }).addTo(boundaryGroup);
+                    try { map.fitBounds(boundary.getBounds(), { padding: [20, 20] }); } catch (error) {}
+                })
+                .catch((error) => {
+                    console.warn('Ошибка загрузки GeoJSON:', error.message);
+                    L.popup().setLatLng([44.75, 37.45]).setContent('<p><b>Ошибка:</b> не удалось загрузить файл vectormap.geojson.</p>').openOn(map);
+                });
+
+            let activeTool = null;
+            let currentPoints = [];
+            let previewLayer = null;
+            let vertexMarkers = [];
+            let measureTotal = 0;
+            let objectCounter = 1;
+
+            function setActiveButton(tool) {
+                Object.entries({ measure: buttons.measure, point: buttons.point, line: buttons.line, polygon: buttons.polygon }).forEach(([name, btn]) => {
+                    btn?.classList.toggle('active', tool === name);
+                });
+            }
+
+            function clearPreview() {
+                if (previewLayer) {
+                    map.removeLayer(previewLayer);
+                    previewLayer = null;
+                }
+                vertexMarkers.forEach((marker) => map.removeLayer(marker));
+                vertexMarkers = [];
+                currentPoints = [];
+                measureTotal = 0;
+            }
+
+            function stopTool(message) {
+                activeTool = null;
+                setActiveButton(null);
+                map.getContainer().style.cursor = '';
+                map.off('click', onMapClick);
+                map.off('dblclick', finishCurrentDrawing);
+                map.off('mousemove', onMapMouseMove);
+                if (message) setStatus(message, true);
+                else setStatus('', false);
+            }
+
+            function activateTool(tool) {
+                if (activeTool === tool) {
+                    stopTool();
+                    clearPreview();
+                    return;
+                }
+
+                stopTool();
+                clearPreview();
+                activeTool = tool;
+                setActiveButton(tool);
+                map.getContainer().style.cursor = 'crosshair';
+                map.on('click', onMapClick);
+                map.on('dblclick', finishCurrentDrawing);
+                map.on('mousemove', onMapMouseMove);
+
+                if (tool === 'measure') setStatus('Линейка активна. Поставьте первую точку измерения.', true);
+                if (tool === 'point') setStatus('', false);
+                if (tool === 'line') setStatus('', false);
+                if (tool === 'polygon') setStatus('', false);
+            }
+
+            function addVertexMarker(latlng, color = '#1d6f3a') {
+                const marker = L.circleMarker(latlng, {
+                    radius: 4,
+                    color,
+                    fillColor: color,
+                    fillOpacity: 1,
+                    weight: 2,
+                    interactive: false
+                }).addTo(map);
+                vertexMarkers.push(marker);
+            }
+
+            function updatePreview(tempLatLng = null) {
+                if (previewLayer) {
+                    map.removeLayer(previewLayer);
+                    previewLayer = null;
+                }
+
+                const points = tempLatLng ? currentPoints.concat([tempLatLng]) : currentPoints.slice();
+                if (!points.length) return;
+
+                if (activeTool === 'measure' || activeTool === 'line') {
+                    if (points.length >= 2) {
+                        previewLayer = L.polyline(points, {
+                            color: activeTool === 'measure' ? '#17351f' : '#2f9e55',
+                            weight: 3,
+                            dashArray: activeTool === 'measure' ? '6, 6' : null,
+                            className: activeTool === 'measure' ? 'measure-line' : ''
+                        }).addTo(activeTool === 'measure' ? measureGroup : map);
+                    }
+                }
+
+                if (activeTool === 'polygon') {
+                    if (points.length >= 3) {
+                        previewLayer = L.polygon(points, {
+                            color: '#2f9e55',
+                            fillColor: '#2f9e55',
+                            fillOpacity: 0.22,
+                            weight: 3
+                        }).addTo(map);
+                    } else if (points.length >= 2) {
+                        previewLayer = L.polyline(points, { color: '#2f9e55', weight: 3, dashArray: '6, 6' }).addTo(map);
+                    }
+                }
+            }
+
+            function updateMeasureText() {
+                measureTotal = 0;
+                for (let i = 1; i < currentPoints.length; i += 1) {
+                    measureTotal += currentPoints[i - 1].distanceTo(currentPoints[i]);
+                }
+                const label = measureTotal >= 1000 ? `${(measureTotal / 1000).toFixed(2)} км` : `${measureTotal.toFixed(2)} м`;
+                setStatus(`Расстояние: ${label}`, true);
+            }
+
+            function createFeatureLayer(layer, typeName) {
+                layer.feature = {
+                    type: 'Feature',
+                    properties: {
+                        id: objectCounter,
+                        type: typeName,
+                        name: `${typeName} ${objectCounter}`
+                    }
+                };
+                objectCounter += 1;
+                layer.bindPopup(layer.feature.properties.name);
+                drawnGroup.addLayer(layer);
+                return layer;
+            }
+
+            function onMapClick(event) {
+                if (!activeTool) return;
+                L.DomEvent.stop(event);
+
+                const latlng = event.latlng;
+
+                if (activeTool === 'point') {
+                    const marker = L.marker(latlng);
+                    createFeatureLayer(marker, 'Точка');
+                    setStatus('', false);
+                    return;
+                }
+
+                currentPoints.push(latlng);
+                addVertexMarker(latlng, activeTool === 'measure' ? '#17351f' : '#2f9e55');
+                updatePreview();
+                if (activeTool === 'measure') updateMeasureText();
+                if (activeTool === 'line') setStatus('', false);
+                if (activeTool === 'polygon') setStatus('', false);
+            }
+
+            function onMapMouseMove(event) {
+                if (!activeTool || activeTool === 'point' || currentPoints.length === 0) return;
+                updatePreview(event.latlng);
+            }
+
+            function finishCurrentDrawing(event) {
+                if (event) L.DomEvent.stop(event);
+                if (!activeTool) return;
+
+                if (activeTool === 'measure') {
+                    if (currentPoints.length < 2) {
+                        setStatus('Для измерения нужно указать минимум две точки.', true);
+                        return;
+                    }
+                    const finalLine = L.polyline(currentPoints, {
+                        color: '#17351f',
+                        weight: 3,
+                        dashArray: '6, 6',
+                        interactive: false
+                    }).addTo(measureGroup);
+                    let total = 0;
+                    for (let i = 1; i < currentPoints.length; i += 1) total += currentPoints[i - 1].distanceTo(currentPoints[i]);
+                    const label = total >= 1000 ? `${(total / 1000).toFixed(2)} км` : `${total.toFixed(2)} м`;
+                    finalLine.bindTooltip(`Длина: ${label}`, { permanent: false });
+                    clearPreview();
+                    stopTool(`Расстояние: ${label}`);
+                    return;
+                }
+
+                if (activeTool === 'line') {
+                    if (currentPoints.length < 2) {
+                        setStatus('', false);
+                        return;
+                    }
+                    createFeatureLayer(L.polyline(currentPoints, { color: '#2f9e55', weight: 4 }), 'Линия');
+                    clearPreview();
+                    stopTool();
+                    return;
+                }
+
+                if (activeTool === 'polygon') {
+                    if (currentPoints.length < 3) {
+                        setStatus('', false);
+                        return;
+                    }
+                    createFeatureLayer(L.polygon(currentPoints, { color: '#2f9e55', fillColor: '#2f9e55', fillOpacity: 0.25, weight: 3 }), 'Полигон');
+                    clearPreview();
+                    stopTool();
+                }
+            }
+
+            buttons.measure?.addEventListener('click', () => activateTool('measure'));
+            buttons.point?.addEventListener('click', () => activateTool('point'));
+            buttons.line?.addEventListener('click', () => activateTool('line'));
+            buttons.polygon?.addEventListener('click', () => activateTool('polygon'));
+            buttons.finish?.addEventListener('click', finishCurrentDrawing);
+            buttons.clear?.addEventListener('click', () => {
+                clearPreview();
+                drawnGroup.clearLayers();
+                measureGroup.clearLayers();
+                stopTool();
+            });
+
+            function prepareGeoJsonForExport() {
+                const features = [];
+                drawnGroup.eachLayer((layer) => {
+                    if (typeof layer.toGeoJSON !== 'function') return;
+                    const feature = layer.toGeoJSON();
+                    feature.properties = Object.assign({}, layer.feature?.properties || {}, feature.properties || {});
+                    features.push(feature);
+                });
+                return { type: 'FeatureCollection', features };
+            }
+
+            buttons.export?.addEventListener('click', () => {
+                const geojson = prepareGeoJsonForExport();
+                if (!geojson.features.length) {
+                    alert('Нет отрисованных объектов для выгрузки. Добавьте точку, линию или полигон.');
+                    return;
+                }
+                if (typeof shpwrite === 'undefined' || typeof shpwrite.download !== 'function') {
+                    alert('Библиотека экспорта Shapefile не загрузилась. Проверьте подключение к интернету и обновите страницу.');
+                    return;
+                }
+                try {
+                    shpwrite.download(geojson, {
+                        folder: 'utrish_drawn_objects',
+                        filename: 'utrish_drawn_objects',
+                        outputType: 'blob',
+                        compression: 'DEFLATE',
+                        types: {
+                            point: 'points',
+                            polygon: 'polygons',
+                            polyline: 'lines'
+                        }
+                    });
+                    setStatus('', false);
+                } catch (error) {
+                    console.error('Ошибка экспорта Shapefile:', error);
+                    alert('Не удалось сформировать Shapefile. Проверьте, что на карте есть корректно отрисованные точки, линии или полигоны.');
+                }
+            });
+
+            function requestPanelFullscreen(element) {
+                if (!element) return Promise.reject(new Error('Элемент не найден'));
+                if (element.requestFullscreen) return element.requestFullscreen();
+                if (element.webkitRequestFullscreen) return element.webkitRequestFullscreen();
+                return Promise.reject(new Error('Полноэкранный режим не поддерживается'));
+            }
+
+            function exitPanelFullscreen() {
+                if (document.exitFullscreen) return document.exitFullscreen();
+                if (document.webkitExitFullscreen) return document.webkitExitFullscreen();
+                return Promise.reject(new Error('Выход из полноэкранного режима не поддерживается'));
+            }
+
+            function syncFullscreenButton() {
+                const isFullscreen = document.fullscreenElement === mapPanel || document.webkitFullscreenElement === mapPanel;
+                fullscreenBtn?.classList.toggle('is-fullscreen', Boolean(isFullscreen));
+                fullscreenBtn?.setAttribute('title', isFullscreen ? 'Выйти из полноэкранного режима' : 'Развернуть карту на весь экран');
+                window.setTimeout(() => map.invalidateSize(), 200);
+            }
+
+            fullscreenBtn?.addEventListener('click', async () => {
+                const isFullscreen = document.fullscreenElement === mapPanel || document.webkitFullscreenElement === mapPanel;
+                try {
+                    if (isFullscreen) await exitPanelFullscreen();
+                    else await requestPanelFullscreen(mapPanel);
+                } catch (error) {
+                    console.warn('Ошибка переключения полноэкранного режима:', error);
+                }
+            });
+
+            document.addEventListener('fullscreenchange', syncFullscreenButton);
+            document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
+            window.addEventListener('resize', () => map.invalidateSize());
+            setTimeout(() => map.invalidateSize(), 300);
+        });
+    </script>
+</body>
+</html>

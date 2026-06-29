@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Дашборд — Заповедник Утриш</title>
+<link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet"/>
+<style>
+        :root {
+            --accent: #2f9e55;
+            --accent-dark: #1d6f3a;
+            --accent-soft: #dff2e4;
+            --page-bg: #f4f7f1;
+            --panel-bg: #ffffff;
+            --panel-border: #dbe8dc;
+            --panel-shadow: 0 18px 42px rgba(30, 57, 37, 0.12);
+            --text-main: #203027;
+            --text-soft: #65746b;
+            --surface-soft: #eef6ef;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            padding: 72px 24px 24px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background:
+                radial-gradient(circle at top right, rgba(47, 158, 85, 0.16), transparent 28rem),
+                linear-gradient(180deg, #f8fbf5 0%, var(--page-bg) 100%);
+            color: var(--text-main);
+        }
+
+        .home-link {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 2500;
+            background: linear-gradient(180deg, #17351f 0%, #214a2c 100%);
+            color: #ffffff;
+            text-decoration: none;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 700;
+            box-shadow: 0 10px 24px rgba(28, 178, 80, 0.22);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+
+        .home-link:hover {
+            background: #214a2c;
+            transform: translateY(-1px);
+            box-shadow: 0 12px 28px rgba(28, 178, 80, 0.26);
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+            min-height: calc(100vh - 96px);
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 20px;
+            box-shadow: var(--panel-shadow);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        .raster-panel,
+        .chart-panel {
+            min-height: 500px;
+        }
+
+        .map-panel,
+        .export-panel {
+            min-height: 290px;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 16px 18px 12px;
+            border-bottom: 1px solid rgba(28, 178, 80, 0.08);
+            flex-shrink: 0;
+        }
+
+        .panel-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .chart-toggle,
+        .panel-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .chart-toggle button,
+        .icon-btn,
+        .measure-btn,
+        .raster-selector label {
+            border: 1px solid rgba(28, 178, 80, 0.22);
+            background: #ffffff;
+            color: var(--text-main);
+            border-radius: 999px;
+            transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .chart-toggle button,
+        .measure-btn {
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .chart-toggle button.active,
+        .measure-btn,
+        .raster-selector input:checked + label,
+        .icon-btn {
+            background: var(--accent);
+            color: #ffffff;
+            border-color: var(--accent);
+        }
+
+        .chart-toggle button:hover,
+        .measure-btn:hover,
+        .raster-selector label:hover,
+        .icon-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(28, 178, 80, 0.18);
+        }
+
+        .chart-toggle button:not(.active):hover,
+        .raster-selector label:hover {
+            border-color: rgba(28, 178, 80, 0.4);
+        }
+
+        .icon-btn {
+            width: 42px;
+            height: 42px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .icon-btn svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .icon-btn .icon-collapse {
+            display: none;
+        }
+
+        .icon-btn.is-fullscreen .icon-expand {
+            display: none;
+        }
+
+        .icon-btn.is-fullscreen .icon-collapse {
+            display: block;
+        }
+
+        .raster-panel-content {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding: 16px 18px 18px;
+            min-height: 0;
+            height: 100%;
+            flex: 1;
+        }
+
+        .raster-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .raster-selector input {
+            display: none;
+        }
+
+        .raster-selector label {
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .raster-hint {
+            margin: -2px 0 0;
+            font-size: 13px;
+            color: var(--text-soft);
+        }
+
+        .raster-stage {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--surface-soft);
+            border: 1px solid rgba(28, 178, 80, 0.1);
+            border-radius: 18px;
+            padding: 12px;
+            overflow: hidden;
+        }
+
+        .raster-map {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 12px;
+            cursor: zoom-in;
+            background: #ffffff;
+        }
+
+        .raster-map.is-hidden {
+            display: none;
+        }
+
+        .raster-placeholder {
+            width: 100%;
+            min-height: 260px;
+            border: 2px dashed rgba(47, 158, 85, 0.35);
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.78);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 8px;
+            padding: 24px;
+        }
+
+        .raster-placeholder[hidden] {
+            display: none;
+        }
+
+        .raster-placeholder span {
+            color: var(--text-soft);
+            font-size: 14px;
+        }
+
+        .chart-body {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+            padding: 12px 18px 18px;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+        }
+
+        .chart-placeholder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 28px;
+            text-align: center;
+            border: 2px dashed rgba(47, 158, 85, 0.28);
+            border-radius: 16px;
+            background: rgba(238, 246, 239, 0.82);
+            color: var(--text-main);
+        }
+
+        .chart-placeholder[hidden] {
+            display: none;
+        }
+
+        .chart-placeholder span {
+            max-width: 440px;
+            color: var(--text-soft);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .map-body {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+        }
+
+        #leafletMap {
+            width: 100%;
+            height: 100%;
+            min-height: 220px;
+        }
+
+        .measure-toolbar {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            z-index: 1000;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            max-width: calc(100% - 28px);
+        }
+
+        .measure-btn.active {
+            background: var(--accent-dark);
+            border-color: var(--accent-dark);
+        }
+
+        .measure-info {
+            position: absolute;
+            right: 14px;
+            bottom: 14px;
+            z-index: 1000;
+            max-width: calc(100% - 28px);
+            padding: 8px 12px;
+            border-radius: 12px;
+            background: rgba(33, 49, 63, 0.82);
+            color: #ffffff;
+            font-size: 12px;
+            pointer-events: none;
+        }
+
+        .export-body {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 16px 18px 18px;
+            flex: 1;
+        }
+
+        .export-intro {
+            margin: 0;
+            color: var(--text-soft);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .export-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .export-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 14px 16px;
+            border-radius: 16px;
+            text-decoration: none;
+            color: inherit;
+            background: var(--surface-soft);
+            border: 1px solid rgba(28, 178, 80, 0.14);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+
+        .export-item:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 24px rgba(28, 178, 80, 0.12);
+            border-color: rgba(28, 178, 80, 0.3);
+        }
+
+        .export-item-info {
+            min-width: 0;
+        }
+
+        .export-item-title {
+            display: block;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 4px;
+        }
+
+        .export-item-meta {
+            display: block;
+            font-size: 13px;
+            color: var(--text-soft);
+        }
+
+        .download-chip {
+            flex: 0 0 auto;
+            padding: 7px 11px;
+            border-radius: 999px;
+            background: var(--accent);
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .export-note {
+            margin: auto 0 0;
+            padding: 14px 16px;
+            border-radius: 16px;
+            background: rgba(28, 178, 80, 0.06);
+            color: var(--text-soft);
+            font-size: 13px;
+            line-height: 1.55;
+        }
+
+        .image-modal[hidden] {
+            display: none;
+        }
+
+        .image-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 4000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 28px;
+            background: rgba(15, 21, 28, 0.86);
+        }
+
+        .image-modal-content {
+            position: relative;
+            width: min(1200px, 100%);
+            max-height: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .image-modal img {
+            max-width: 100%;
+            max-height: calc(100vh - 110px);
+            border-radius: 18px;
+            background: #ffffff;
+        }
+
+        .image-modal-caption {
+            color: #ffffff;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .image-modal-close {
+            position: absolute;
+            top: 0;
+            right: 0;
+            transform: translate(8px, -8px);
+            width: 42px;
+            height: 42px;
+            border: none;
+            border-radius: 999px;
+            background: var(--accent);
+            color: #ffffff;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+            box-shadow: 0 10px 24px rgba(28, 178, 80, 0.22);
+        }
+
+        body.modal-open {
+            overflow: hidden;
+        }
+
+        .map-panel:fullscreen,
+        .map-panel:-webkit-full-screen {
+            width: 100vw;
+            height: 100vh;
+            padding: 0;
+            border-radius: 0;
+            border: none;
+        }
+
+        .map-panel:fullscreen .panel-header,
+        .map-panel:-webkit-full-screen .panel-header {
+            padding: 16px 20px 12px;
+        }
+
+        .map-panel:fullscreen .map-body,
+        .map-panel:-webkit-full-screen .map-body {
+            height: calc(100vh - 74px);
+        }
+
+        .leaflet-container {
+            font: inherit;
+        }
+
+        /* Улучшенный выпадающий список */
+        .custom-select {
+            position: relative;
+            width: 100%;
+        }
+
+        .select-selected {
+            background-color: var(--accent);
+            color: white;
+            padding: 12px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            min-height: 48px;
+            line-height: 1.25;
+            white-space: normal;
+            word-break: normal;
+        }
+
+        .select-selected:after {
+            content: "▼";
+            font-size: 12px;
+            flex: 0 0 auto;
+            margin-left: 8px;
+        }
+
+        .select-items {
+            position: absolute;
+            background-color: #f9f9f9;
+            top: calc(100% + 6px);
+            left: 0;
+            right: 0;
+            z-index: 99;
+            border-radius: 8px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            max-height: 320px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: none;
+            scrollbar-width: thin;
+            scrollbar-color: var(--accent) #e7efe9;
+        }
+
+        .select-items::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .select-items::-webkit-scrollbar-track {
+            background: #e7efe9;
+            border-radius: 8px;
+        }
+
+        .select-items::-webkit-scrollbar-thumb {
+            background: var(--accent);
+            border-radius: 8px;
+        }
+
+        .select-items div {
+            color: #000;
+            padding: 12px 16px;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+            line-height: 1.25;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        .select-items div:hover {
+            background-color: #e9e9e9;
+        }
+
+        .select-items .select-divider {
+            cursor: default;
+            color: var(--accent-dark);
+            background: var(--accent-soft);
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .select-items .select-divider:hover {
+            background: var(--accent-soft);
+        }
+
+        .select-show {
+            display: block;
+        }
+
+        .select-items div:last-child {
+            border-bottom: none;
+        }
+
+        @media (max-width: 1100px) {
+            body {
+                padding-top: 84px;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+                min-height: auto;
+            }
+
+            .raster-panel,
+            .chart-panel,
+            .map-panel,
+            .export-panel {
+                min-height: 340px;
+            }
+        }
+
+        @media (max-width: 720px) {
+            body {
+                padding: 76px 12px 12px;
+            }
+
+            .panel-header {
+                padding: 14px 14px 10px;
+            }
+
+            .panel-title {
+                font-size: 16px;
+            }
+
+            .raster-panel-content,
+            .chart-body,
+            .export-body {
+                padding-left: 14px;
+                padding-right: 14px;
+                padding-bottom: 14px;
+            }
+
+            .measure-toolbar {
+                position: static;
+                padding: 10px 12px 0;
+                max-width: 100%;
+            }
+
+            .map-body {
+                display: flex;
+                flex-direction: column;
+            }
+
+            #leafletMap {
+                min-height: 240px;
+            }
+
+            .measure-info {
+                position: static;
+                margin: 10px 12px 12px;
+                max-width: none;
+                pointer-events: auto;
+            }
+
+            .image-modal {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+<a class="home-link" href="index.html">← Главная</a>
+<main class="dashboard-grid">
+<section aria-label="Растровые карты" class="panel raster-panel">
+<div class="panel-header">
+<h2 class="panel-title">Растровая карта местности</h2>
+</div>
+<div class="raster-panel-content">
+<div class="custom-select">
+<div class="select-selected" id="selectButton">Геологическое и тектоническое строение</div>
+<div class="select-items" id="selectItems">
+<!-- Карты подключены напрямую к существующим JPG-файлам; названия в списке соответствуют изображению. -->
+<div data-src="map1.jpg" data-title="Геологическое и тектоническое строение">Геологическое и тектоническое строение</div>
+<div data-src="map2.jpg" data-title="Гидрогеологическое строение">Гидрогеологическое строение</div>
+<div data-src="map3.jpg" data-title="Рельеф">Рельеф</div>
+<div data-src="map4.jpg" data-title="Почвенный покров">Почвенный покров</div>
+<div data-src="map5.jpg" data-title="Распределение средней месячной температуры и атмосферного давления в январе">Распределение средней месячной температуры и атмосферного давления в январе</div>
+<div data-src="map6.jpg" data-title="Распределение средней месячной температуры и атмосферного давления в июле">Распределение средней месячной температуры и атмосферного давления в июле</div>
+<div data-src="map7.jpg" data-title="Высотные пояса растительности">Высотные пояса растительности</div>
+<div data-src="map8.jpg" data-title="Редкие и уязвимые виды растений">Редкие и уязвимые виды растений</div>
+<div data-src="map9.jpg" data-title="Леса с доминированием эндемичных видов деревьев и кустарников">Леса с доминированием эндемичных видов деревьев и кустарников</div>
+<div data-src="map10.jpg" data-title="Леса">Леса</div>
+<div data-src="map11.jpg" data-title="Охраняемые в заповеднике редкие и уязвимые виды животных">Охраняемые в заповеднике редкие и уязвимые виды животных</div>
+<div data-src="map12.jpg" data-title="Редкие и уязвимые виды птиц">Редкие и уязвимые виды птиц</div>
+<div data-src="map13.jpg" data-title="Объекты культурно-исторического наследия на территории заповедника «Утриш»">Объекты культурно-исторического наследия на территории заповедника «Утриш»</div>
+<div data-src="map14.jpg" data-title="Антропогенное воздействие на природные комплексы заповедника «Утриш»">Антропогенное воздействие на природные комплексы заповедника «Утриш»</div>
+<div data-src="map15.jpg" data-title="Объекты познавательного туризма (проектируемые)">Объекты познавательного туризма (проектируемые)</div>
+<div aria-hidden="true" class="select-divider">Дополнительные карты</div>
+<div data-src="map16.jpg" data-title="Классификация растительности по данным геопортала Global Forest Watch (2015 г.)">Классификация растительности по данным геопортала Global Forest Watch (2015 г.)</div>
+<div data-src="map17.jpg" data-title="Потеря древесного покрова по данным геопортала Global Forest Watch (2003, 2009, 2016)">Потеря древесного покрова по данным геопортала Global Forest Watch (2003, 2009, 2016)</div>
+<div data-src="map18.jpg" data-title="Потеря древесного покрова по данным геопортала Global Forest Watch (2013, 2020, 2021)">Потеря древесного покрова по данным геопортала Global Forest Watch (2013, 2020, 2021)</div>
+</div>
+</div>
+<div class="raster-stage">
+<img alt="Геологическое и тектоническое строение" class="raster-map" id="rasterImage" src="map1.jpg"/>
+<div class="raster-placeholder" hidden="" id="rasterPlaceholder">
+<strong>Изображение пока не добавлено</strong>
+<span>Положите файл <b id="missingMapName">map1.jpg</b> в папку сайта.</span>
+</div>
+</div>
+</div>
+</section>
+<section aria-label="Аналитическая диаграмма" class="panel chart-panel">
+<div class="panel-header">
+<h2 class="panel-title" id="chartPanelTitle">Геология (площади отложений)</h2>
+<div class="chart-toggle">
+<button class="active" id="doughnutBtn" type="button">Кольцевая</button>
+<button id="barBtn" type="button">Столбчатая</button>
+</div>
+</div>
+<div class="chart-body">
+<div class="chart-container" id="chartContainer">
+<canvas id="geologyChart"></canvas>
+<div class="chart-placeholder" hidden="" id="chartPlaceholder">
+<strong>Статистика для выбранной карты пока не добавлена</strong>
+<span>После подготовки числовых показателей диаграмма будет отображаться здесь автоматически.</span>
+</div>
+</div>
+</div>
+</section>
+<section aria-label="Экспорт статистических данных" class="panel export-panel">
+<div class="panel-header">
+<h2 class="panel-title">Экспорт статистических данных</h2>
+</div>
+<div class="export-body">
+<div class="export-list">
+<a class="export-item" download="" href="exports/statistics/all-statistics-data.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Все статистические данные по картам</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+<a class="export-item" download="" href="exports/statistics/geologicheskoe-i-tektonicheskoe-stroenie.xlsx" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Геологическое и тектоническое строение</span>
+</div>
+<span class="download-chip">XLSX</span>
+</a>
+<a class="export-item" download="" href="exports/statistics/gidrogeologicheskoe-stroenie.xlsx" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Гидрогеологическое строение</span>
+</div>
+<span class="download-chip">XLSX</span>
+</a>
+<a class="export-item" download="" href="exports/statistics/relef.xlsx" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Рельеф</span>
+</div>
+<span class="download-chip">XLSX</span>
+</a>
+<a class="export-item" download="" href="exports/statistics/pochvy.xlsx" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Почвы</span>
+</div>
+<span class="download-chip">XLSX</span>
+</a>
+<a class="export-item" download="" href="exports/statistics/klimat.xlsx" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Климат</span>
+</div>
+<span class="download-chip">XLSX</span>
+</a>
+<a class="export-item" download="" href="exports/statistics/vysotnye-poyasa-rastitelnosti.xlsx" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Высотные пояса растительности</span>
+</div>
+<span class="download-chip">XLSX</span>
+</a>
+<a class="export-item" download="" href="exports/statistics/redkie-i-uyazvimye-vidy-rasteniy.xlsx" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Редкие и уязвимые виды растений</span>
+</div>
+<span class="download-chip">XLSX</span>
+</a>
+<a class="export-item" download="" href="exports/statistics/lesa-s-dominirovaniem-endemichnyh-vidov.xlsx" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Леса с доминированием эндемичных видов</span>
+</div>
+<span class="download-chip">XLSX</span>
+</a>
+<a class="export-item" download="" href="exports/statistics/redkie-i-uyazvimye-vidy-zhivotnyh.xlsx" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Редкие и уязвимые виды животных</span>
+</div>
+<span class="download-chip">XLSX</span>
+</a>
+<a class="export-item" download="" href="exports/statistics/kulturno-istoricheskoe-nasledie.xlsx" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Объекты культурно-исторического наследия</span>
+</div>
+<span class="download-chip">XLSX</span>
+</a>
+<a class="export-item" download="" href="exports/statistics/antropogennoe-vozdeystvie.xlsx" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Антропогенное воздействие</span>
+</div>
+<span class="download-chip">XLSX</span>
+</a>
+<a class="export-item" download="" href="exports/statistics/poterya-drevesnogo-pokrova.xlsx" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Потеря древесного покрова</span>
+</div>
+<span class="download-chip">XLSX</span>
+</a>
+<a class="export-item" download="" href="exports/statistics/klassifikatsiya-rastitelnosti-gfw.xlsx" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Классификация растительности по данным геопортала GFW</span>
+</div>
+<span class="download-chip">XLSX</span>
+</a>
+<a class="export-item" download="" href="exports/statistics/tektonicheskoe-stroenie.xlsx" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Тектоническое строение</span>
+</div>
+<span class="download-chip">XLSX</span>
+</a>
+<a class="export-item" download="" href="exports/statistics/pochvennyy-pokrov.xlsx" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Почвенный покров</span>
+</div>
+<span class="download-chip">XLSX</span>
+</a>
+<a class="export-item" download="" href="exports/statistics/lesa-endemichnye-derevya-kustarniki.xlsx" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Леса с доминированием эндемичных видов деревьев и кустарников</span>
+</div>
+<span class="download-chip">XLSX</span>
+</a>
+<a class="export-item" download="" href="exports/statistics/lesa.xlsx" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Леса</span>
+</div>
+<span class="download-chip">XLSX</span>
+</a>
+<a class="export-item" download="" href="exports/statistics/redkie-i-uyazvimye-vidy-ptits.xlsx" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Редкие и уязвимые виды птиц</span>
+</div>
+<span class="download-chip">XLSX</span>
+</a>
+<a class="export-item" download="" href="exports/statistics/obekty-poznavatelnogo-turizma.xlsx" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Объекты познавательного туризма</span>
+</div>
+<span class="download-chip">XLSX</span>
+</a>
+</div>
+</div>
+</section>
+<section aria-label="Экспорт векторных данных" class="panel export-panel">
+<div class="panel-header">
+<h2 class="panel-title">Экспорт векторных данных</h2>
+</div>
+<div class="export-body">
+<div class="export-list">
+<a class="export-item" download="" href="exports/vector/all-vector-data.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Все созданные векторные данные по картам</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+<a class="export-item" download="" href="exports/vector/geologicheskoe-i-tektonicheskoe-stroenie.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Геологическое и тектоническое строение</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+<a class="export-item" download="" href="exports/vector/gidrogeologicheskoe-stroenie.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Гидрогеологическое строение</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+<a class="export-item" download="" href="exports/vector/relef.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Рельеф</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+<a class="export-item" download="" href="exports/vector/pochvennyy-pokrov.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Почвенный покров</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+<a class="export-item" download="" href="exports/vector/klimat-yanvar.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Распределение средней месячной температуры и атмосферного давления в январе</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+<a class="export-item" download="" href="exports/vector/klimat-iyul.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Распределение средней месячной температуры и атмосферного давления в июле</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+<a class="export-item" download="" href="exports/vector/vysotnye-poyasa-rastitelnosti.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Высотные пояса растительности</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+<a class="export-item" download="" href="exports/vector/redkie-i-uyazvimye-vidy-rasteniy.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Редкие и уязвимые виды растений</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+<a class="export-item" download="" href="exports/vector/lesa-s-dominirovaniem-endemichnyh-derevev-i-kustarnikov.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Леса с доминированием эндемичных видов деревьев и кустарников</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+<a class="export-item" download="" href="exports/vector/lesa.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Леса</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+<a class="export-item" download="" href="exports/vector/redkie-i-uyazvimye-vidy-zhivotnyh.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Охраняемые в заповеднике редкие и уязвимые виды животных</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+<a class="export-item" download="" href="exports/vector/redkie-i-uyazvimye-vidy-ptits.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Редкие и уязвимые виды птиц</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+<a class="export-item" download="" href="exports/vector/kulturno-istoricheskoe-nasledie.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Объекты культурно-исторического наследия на территории заповедника «Утриш»</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+<a class="export-item" download="" href="exports/vector/antropogennoe-vozdeystvie.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Антропогенное воздействие на природные комплексы заповедника «Утриш»</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+<a class="export-item" download="" href="exports/vector/obekty-poznavatelnogo-turizma.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Объекты познавательного туризма (проектируемые)</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+<a class="export-item" download="" href="exports/vector/klassifikatsiya-rastitelnosti-gfw-2015.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Классификация растительности по данным геопортала Global Forest Watch (2015 г.)</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+<a class="export-item" download="" href="exports/vector/poterya-drevesnogo-pokrova-gfw-2003-2009-2016.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Потеря древесного покрова по данным геопортала Global Forest Watch (2003, 2009, 2016)</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+<a class="export-item" download="" href="exports/vector/poterya-drevesnogo-pokrova-gfw-2013-2020-2021.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Потеря древесного покрова по данным геопортала Global Forest Watch (2013, 2020, 2021)</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+<a class="export-item" download="" href="exports/geological-map-shapefiles.zip" rel="noopener noreferrer" target="_blank">
+<div class="export-item-info">
+<span class="export-item-title">Исходная геологическая карта (Shapefiles)</span>
+</div>
+<span class="download-chip">ZIP</span>
+</a>
+</div>
+</div>
+</section>
+</main>
+<div class="image-modal" hidden="" id="imageModal">
+<div class="image-modal-content">
+<button aria-label="Закрыть увеличенное изображение" class="image-modal-close" id="imageModalClose" type="button">×</button>
+<img alt="Увеличенное растровое изображение" id="imageModalImg" src=""/>
+<div class="image-modal-caption" id="imageModalCaption"></div>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+        // Кастомный выпадающий список
+        document.addEventListener('DOMContentLoaded', function() {
+            const selectButton = document.getElementById('selectButton');
+            const selectItems = document.getElementById('selectItems');
+            const rasterImage = document.getElementById('rasterImage');
+            const rasterPlaceholder = document.getElementById('rasterPlaceholder');
+            const missingMapName = document.getElementById('missingMapName');
+
+            function showPlaceholder(fileName) {
+                if (!rasterPlaceholder || !rasterImage) return;
+                rasterImage.classList.add('is-hidden');
+                rasterPlaceholder.hidden = false;
+                if (missingMapName) missingMapName.textContent = fileName;
+            }
+
+            function showRasterImage() {
+                if (!rasterPlaceholder || !rasterImage) return;
+                rasterImage.classList.remove('is-hidden');
+                rasterPlaceholder.hidden = true;
+            }
+
+            function setRasterMap(src, title, fallback) {
+                if (!rasterImage) return;
+                rasterImage.dataset.primarySrc = src;
+                rasterImage.dataset.fallback = fallback || '';
+                rasterImage.dataset.fallbackTried = 'false';
+                rasterImage.alt = title;
+                rasterImage.title = `${title} — нажмите для увеличения`;
+                rasterImage.src = src;
+            }
+
+            if (rasterImage) {
+                rasterImage.addEventListener('load', showRasterImage);
+                rasterImage.addEventListener('error', function() {
+                    const fallback = rasterImage.dataset.fallback;
+                    const fallbackTried = rasterImage.dataset.fallbackTried === 'true';
+                    if (fallback && !fallbackTried) {
+                        rasterImage.dataset.fallbackTried = 'true';
+                        rasterImage.src = fallback;
+                        return;
+                    }
+                    showPlaceholder(rasterImage.dataset.primarySrc || rasterImage.getAttribute('src') || 'map1.jpg');
+                });
+                setRasterMap('map1.jpg', 'Геологическое и тектоническое строение');
+            }
+
+            selectButton.addEventListener('click', function(e) {
+                e.stopPropagation();
+                selectItems.classList.toggle('select-show');
+            });
+
+            document.addEventListener('click', function(e) {
+                if (e.target !== selectButton && !selectButton.contains(e.target)) {
+                    selectItems.classList.remove('select-show');
+                }
+            });
+
+            const items = selectItems.querySelectorAll('div[data-src]');
+            items.forEach(item => {
+                item.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const src = this.getAttribute('data-src');
+                    const fallback = this.getAttribute('data-fallback');
+                    const title = this.getAttribute('data-title');
+                    
+                    selectButton.textContent = title;
+                    selectItems.classList.remove('select-show');
+                    setRasterMap(src, title, fallback);
+                    if (typeof window.updateDashboardChart === 'function') {
+                        window.updateDashboardChart(title);
+                    }
+                });
+            });
+        });
+
+        // Диаграммы: наборы статистики связаны с выбранной картой в выпадающем списке.
+        document.addEventListener('DOMContentLoaded', () => {
+            const chartDatasets = {
+                "Геологическое и тектоническое строение": {
+                                "title": "Геологическое и тектоническое строение (площади отложений)",
+                                "note": "Площадь, км². Значения восстановлены по легенде и цветовым областям карты.",
+                                "axisLabel": "Площадь, км²",
+                                "labels": [
+                                                "Отложения навагирской свиты",
+                                                "Отложения свиты Сукко",
+                                                "Отложения снегуревской свиты",
+                                                "Отложения васильевской свиты",
+                                                "Отложения лихтеревской свиты",
+                                                "Отложения свиты Мысхако",
+                                                "Отложения куниковской свиты",
+                                                "Четвертичная система"
+                                ],
+                                "values": [
+                                                49,
+                                                15,
+                                                4,
+                                                6,
+                                                1,
+                                                3,
+                                                4,
+                                                14
+                                ],
+                                "colors": [
+                                                "#ffd37f",
+                                                "#ffaa00",
+                                                "#e6ffb3",
+                                                "#ccff66",
+                                                "#a6ff00",
+                                                "#7bd900",
+                                                "#4f7d00",
+                                                "#b3b3b3"
+                                ],
+                                "units": "км²",
+                                "approximate": true,
+                                "tooltipNote": "Ориентировочная оцифровка по растровой карте."
+                },
+                "Гидрогеологическое строение": {
+                                "title": "Гидрогеологическое строение (водоносные горизонты)",
+                                "note": "Площадь, км². Оценка по цветовым областям растровой карты.",
+                                "axisLabel": "Площадь, км²",
+                                "labels": [
+                                                "Навагирская свита: трещинно-карбонатные отложения",
+                                                "Свита Сукко: водоносная зона трещиноватости",
+                                                "Голоценовые отложения",
+                                                "Снегуревская свита",
+                                                "Васильевская свита",
+                                                "Лихтеревская свита",
+                                                "Свита Мысхако",
+                                                "Куниковская свита"
+                                ],
+                                "values": [
+                                                56.2,
+                                                16.0,
+                                                9.5,
+                                                8.1,
+                                                1.7,
+                                                0.8,
+                                                1.1,
+                                                2.6
+                                ],
+                                "colors": [
+                                                "#ffaa00",
+                                                "#ffa584",
+                                                "#a6a6a6",
+                                                "#d8ff99",
+                                                "#b6ff00",
+                                                "#8ae600",
+                                                "#66a800",
+                                                "#4f7d00"
+                                ],
+                                "units": "км²",
+                                "approximate": true,
+                                "tooltipNote": "Ориентировочная оцифровка по растровой карте."
+                },
+                "Рельеф": {
+                                "title": "Рельеф (доли морфологических элементов)",
+                                "note": "Доля отображённой территории, %. Значения восстановлены по цветовым классам карты.",
+                                "axisLabel": "Доля территории, %",
+                                "labels": [
+                                                "Поверхности выравнивания выше 350 м",
+                                                "Интервал высот 200–350 м",
+                                                "Склоны крутизной 15–30°",
+                                                "Склоны крутизной до 15°",
+                                                "Днища долин балок",
+                                                "Поймы, русла рек и ручьёв"
+                                ],
+                                "values": [
+                                                8.0,
+                                                11.5,
+                                                28.0,
+                                                22.5,
+                                                18.0,
+                                                12.0
+                                ],
+                                "colors": [
+                                                "#ffd681",
+                                                "#ffff66",
+                                                "#ceff66",
+                                                "#f4b6b8",
+                                                "#caff66",
+                                                "#73b36f"
+                                ],
+                                "units": "%",
+                                "approximate": true,
+                                "showPercent": false,
+                                "tooltipNote": "Доли приблизительно рассчитаны по цветовым областям карты."
+                },
+                "Почвенный покров": {
+                                "title": "Почвенный покров (доли типов почв)",
+                                "note": "Доля отображённой территории, %. Значения восстановлены по цветовым классам карты.",
+                                "axisLabel": "Доля территории, %",
+                                "labels": [
+                                                "Луговато-коричневые погребённые супесчаные каменистые",
+                                                "Луговые оглеенные выщелоченные на делювиальных глинах",
+                                                "Луговато-коричневые карбонатные на делювиальных отложениях",
+                                                "Луговато-коричневые на делювиальных отложениях",
+                                                "Коричневые выщелоченные слабосмытые на элювии окарбоначенных пород",
+                                                "Коричневые выщелоченные средне- и сильносмытые",
+                                                "Коричневые выщелоченные сильнокаменистые",
+                                                "Коричневые выщелоченные слабокаменистые",
+                                                "Коричневые типичные на элювии мергелей",
+                                                "Коричневые карбонатные и каменистые смытые",
+                                                "Рендзины типичные на элювии известняков",
+                                                "Коричневые карбонатные каменистые на плотных породах",
+                                                "Коричневые выщелоченные каменистые разной степени смытости"
+                                ],
+                                "values": [
+                                                2.1,
+                                                1.3,
+                                                1.6,
+                                                6.4,
+                                                2.8,
+                                                8.2,
+                                                11.8,
+                                                8.4,
+                                                3.1,
+                                                10.6,
+                                                1.0,
+                                                0.9,
+                                                41.8
+                                ],
+                                "colors": [
+                                                "#e8e600",
+                                                "#9cff66",
+                                                "#ecff66",
+                                                "#6aa800",
+                                                "#e0a800",
+                                                "#c3d39a",
+                                                "#a9c2d8",
+                                                "#477a00",
+                                                "#f2e9be",
+                                                "#7b4a00",
+                                                "#000000",
+                                                "#d60000",
+                                                "#a6a6a6"
+                                ],
+                                "units": "%",
+                                "approximate": true,
+                                "showPercent": false,
+                                "tooltipNote": "Доли приблизительно рассчитаны по цветовым областям карты."
+                },
+                "Распределение средней месячной температуры и атмосферного давления в январе": {
+                                "title": "Климат января (температурный диапазон)",
+                                "note": "Доля территории в температурном диапазоне, %. Изобары на карте: 763–764 мм рт. ст.",
+                                "axisLabel": "Доля территории, %",
+                                "labels": [
+                                                "Температура воздуха 2,5–3,0 °C"
+                                ],
+                                "values": [
+                                                100
+                                ],
+                                "colors": [
+                                                "#b9e2f4"
+                                ],
+                                "units": "%",
+                                "approximate": true,
+                                "showPercent": false,
+                                "tooltipNote": "По карте территория попадает в один январский температурный диапазон; давление показано изобарами 763–764 мм рт. ст."
+                },
+                "Распределение средней месячной температуры и атмосферного давления в июле": {
+                                "title": "Климат июля (температурные диапазоны)",
+                                "note": "Доля отображённой территории, %. Изотерма на карте: 23 °C; изобары около 756,5 мм рт. ст.",
+                                "axisLabel": "Доля территории, %",
+                                "labels": [
+                                                "Температура воздуха 23,25–23,50 °C",
+                                                "Температура воздуха 23,00–23,25 °C"
+                                ],
+                                "values": [
+                                                72,
+                                                28
+                                ],
+                                "colors": [
+                                                "#e96ca8",
+                                                "#c994b2"
+                                ],
+                                "units": "%",
+                                "approximate": true,
+                                "showPercent": false,
+                                "tooltipNote": "Доли температурных зон приблизительно рассчитаны по цветовым областям карты."
+                },
+                "Высотные пояса растительности": {
+                                "title": "Высотные пояса растительности (доли поясов)",
+                                "note": "Доля отображённой территории, %. Значения восстановлены по цветовым классам карты.",
+                                "axisLabel": "Доля территории, %",
+                                "labels": [
+                                                "0–150 м: фисташково-можжевеловые и дубово-грабинниковые леса",
+                                                "150–250 м: можжевеловые редколесья и кустарниковые сообщества",
+                                                "150–250 м: пушистодубово-грабинниковые леса",
+                                                "250–400 м: широколиственные леса",
+                                                "400–550 м: буковые и скально-дубовые леса",
+                                                "350–550 м: луга и остепнённые луга"
+                                ],
+                                "values": [
+                                                12,
+                                                22,
+                                                6,
+                                                35,
+                                                22,
+                                                3
+                                ],
+                                "colors": [
+                                                "#efff66",
+                                                "#a8cc62",
+                                                "#b27600",
+                                                "#e8c561",
+                                                "#e2f7b5",
+                                                "#85e000"
+                                ],
+                                "units": "%",
+                                "approximate": true,
+                                "showPercent": false,
+                                "tooltipNote": "Доли приблизительно рассчитаны по цветовым областям карты."
+                },
+                "Редкие и уязвимые виды растений": {
+                                "title": "Редкие и уязвимые виды растений (количество отметок)",
+                                "note": "Количество точечных отметок на карте, ед.",
+                                "axisLabel": "Количество отметок, ед.",
+                                "labels": [
+                                                "1 категория — под угрозой исчезновения",
+                                                "2 категория — сокращающиеся в численности",
+                                                "3 категория — редкие",
+                                                "Прочие отмеченные символы"
+                                ],
+                                "values": [
+                                                11,
+                                                36,
+                                                48,
+                                                9
+                                ],
+                                "colors": [
+                                                "#ed1c24",
+                                                "#0099bf",
+                                                "#e1d300",
+                                                "#333333"
+                                ],
+                                "units": "ед.",
+                                "approximate": true,
+                                "tooltipNote": "Количество отметок рассчитано визуально по символам на растровой карте."
+                },
+                "Леса с доминированием эндемичных видов деревьев и кустарников": {
+                                "title": "Леса с доминированием эндемичных видов деревьев и кустарников",
+                                "note": "Доля тематических лесных контуров, %. Значения восстановлены по цветовым классам карты.",
+                                "axisLabel": "Доля тематических контуров, %",
+                                "labels": [
+                                                "Леса с участием можжевельника высокого",
+                                                "Леса с участием можжевельника вонючего",
+                                                "Леса с участием можжевельника красного",
+                                                "Леса с доминированием можжевельника вонючего",
+                                                "Леса с доминированием можжевельника красного",
+                                                "Леса с доминированием можжевельника высокого"
+                                ],
+                                "values": [
+                                                41,
+                                                4,
+                                                25,
+                                                3,
+                                                6,
+                                                21
+                                ],
+                                "colors": [
+                                                "#fffcc7",
+                                                "#70ae6f",
+                                                "#004c73",
+                                                "#1f7a00",
+                                                "#b58bd3",
+                                                "#ed9b00"
+                                ],
+                                "units": "%",
+                                "approximate": true,
+                                "showPercent": false,
+                                "tooltipNote": "Доли рассчитаны внутри тематических цветных контуров карты."
+                },
+                "Леса": {
+                                "title": "Леса (доминирование и участие видов)",
+                                "note": "Доля тематических лесных контуров, %. Значения восстановлены по цветовым областям карты.",
+                                "axisLabel": "Доля тематических контуров, %",
+                                "labels": [
+                                                "Леса с доминированием фисташки туполистной",
+                                                "Леса с участием фисташки туполистной",
+                                                "Леса с доминированием сосны пицундской",
+                                                "Леса с участием сосны пицундской"
+                                ],
+                                "values": [
+                                                6,
+                                                72,
+                                                8,
+                                                14
+                                ],
+                                "colors": [
+                                                "#e0008a",
+                                                "#f0a0c0",
+                                                "#004fb2",
+                                                "#16b6d4"
+                                ],
+                                "units": "%",
+                                "approximate": true,
+                                "showPercent": false,
+                                "tooltipNote": "Доли рассчитаны по четырём цветовым классам лесных контуров."
+                },
+                "Охраняемые в заповеднике редкие и уязвимые виды животных": {
+                                "title": "Редкие и уязвимые виды животных (количество отметок)",
+                                "note": "Количество точечных отметок на карте, ед.",
+                                "axisLabel": "Количество отметок, ед.",
+                                "labels": [
+                                                "1 категория — под угрозой исчезновения",
+                                                "2 категория — сокращающиеся в численности",
+                                                "3 категория — редкие",
+                                                "4 категория — неопределённые",
+                                                "Другие виды"
+                                ],
+                                "values": [
+                                                4,
+                                                15,
+                                                9,
+                                                13,
+                                                27
+                                ],
+                                "colors": [
+                                                "#ed1c24",
+                                                "#22a7d9",
+                                                "#efd500",
+                                                "#8e8e8e",
+                                                "#ffffff"
+                                ],
+                                "units": "ед.",
+                                "approximate": true,
+                                "tooltipNote": "Количество отметок рассчитано визуально по символам на растровой карте."
+                },
+                "Редкие и уязвимые виды птиц": {
+                                "title": "Редкие и уязвимые виды птиц (количество отметок)",
+                                "note": "Количество точечных отметок на карте, ед.",
+                                "axisLabel": "Количество отметок, ед.",
+                                "labels": [
+                                                "1 категория — под угрозой исчезновения",
+                                                "2 категория — сокращающиеся в численности",
+                                                "3 категория — редкие",
+                                                "Прочие / не классифицированные отметки"
+                                ],
+                                "values": [
+                                                12,
+                                                27,
+                                                31,
+                                                4
+                                ],
+                                "colors": [
+                                                "#ed1c24",
+                                                "#007fae",
+                                                "#e6d400",
+                                                "#f0f0f0"
+                                ],
+                                "units": "ед.",
+                                "approximate": true,
+                                "tooltipNote": "Количество отметок рассчитано визуально по символам на растровой карте."
+                },
+                "Объекты культурно-исторического наследия на территории заповедника «Утриш»": {
+                                "title": "Культурно-историческое наследие (типы объектов)",
+                                "note": "Количество объектов из перечня карты, ед.",
+                                "axisLabel": "Количество объектов, ед.",
+                                "labels": [
+                                                "Курганы и курганные группы",
+                                                "Могильники",
+                                                "Поселения",
+                                                "Памятные места"
+                                ],
+                                "values": [
+                                                11,
+                                                2,
+                                                1,
+                                                1
+                                ],
+                                "colors": [
+                                                "#222222",
+                                                "#666666",
+                                                "#d62788",
+                                                "#000000"
+                                ],
+                                "units": "ед.",
+                                "approximate": false,
+                                "tooltipNote": "Количество взято из перечня объектов на карте."
+                },
+                "Антропогенное воздействие на природные комплексы заповедника «Утриш»": {
+                                "title": "Антропогенное воздействие (отмеченные факторы)",
+                                "note": "Количество обозначений на карте, ед.",
+                                "axisLabel": "Количество обозначений, ед.",
+                                "labels": [
+                                                "Угроза пожара",
+                                                "Костры",
+                                                "Водный транспорт",
+                                                "Бивуачная рекреация",
+                                                "Пляжная рекреация",
+                                                "Тропная рекреация",
+                                                "Автомобильный транспорт",
+                                                "Свалка мусора",
+                                                "Военный полигон"
+                                ],
+                                "values": [
+                                                22,
+                                                15,
+                                                5,
+                                                8,
+                                                7,
+                                                6,
+                                                7,
+                                                1,
+                                                3
+                                ],
+                                "colors": [
+                                                "#ff5a36",
+                                                "#ff9d33",
+                                                "#5fb6d7",
+                                                "#1f1f1f",
+                                                "#333333",
+                                                "#666666",
+                                                "#444444",
+                                                "#777777",
+                                                "#f49aa4"
+                                ],
+                                "units": "ед.",
+                                "approximate": true,
+                                "tooltipNote": "Количество факторов рассчитано визуально по символам на растровой карте."
+                },
+                "Объекты познавательного туризма (проектируемые)": {
+                                "title": "Объекты познавательного туризма (проектируемые)",
+                                "note": "Количество объектов и маршрутов, ед.",
+                                "axisLabel": "Количество, ед.",
+                                "labels": [
+                                                "Центры экологического просвещения",
+                                                "Питомники",
+                                                "Музеи под открытым небом",
+                                                "Наземные экологические маршруты",
+                                                "Морской экологический маршрут",
+                                                "Пункты водного транспорта"
+                                ],
+                                "values": [
+                                                4,
+                                                1,
+                                                2,
+                                                8,
+                                                1,
+                                                4
+                                ],
+                                "colors": [
+                                                "#38a74a",
+                                                "#2f70c0",
+                                                "#cc2c36",
+                                                "#e23a52",
+                                                "#4c78d8",
+                                                "#000000"
+                                ],
+                                "units": "ед.",
+                                "approximate": true,
+                                "tooltipNote": "Количество объектов и маршрутов рассчитано визуально по символам и подписям карты."
+                },
+                "Классификация растительности по данным геопортала Global Forest Watch (2015 г.)": {
+                                "title": "Классификация растительности Global Forest Watch (2015)",
+                                "note": "Площадь, га. Значения взяты из таблицы на карте.",
+                                "axisLabel": "Площадь, га",
+                                "labels": [
+                                                "Лесная растительность",
+                                                "Пастбища",
+                                                "Вода",
+                                                "Сельское хозяйство"
+                                ],
+                                "values": [
+                                                8641.9,
+                                                695.7,
+                                                990.0,
+                                                243.9
+                                ],
+                                "colors": [
+                                                "#3f8a6f",
+                                                "#e6f7b4",
+                                                "#b9e2f4",
+                                                "#f5c879"
+                                ],
+                                "units": "га",
+                                "approximate": false,
+                                "tooltipNote": "Табличные значения с карты."
+                },
+                "Потеря древесного покрова по данным геопортала Global Forest Watch (2003, 2009, 2016)": {
+                                "title": "Потеря древесного покрова Global Forest Watch (2003, 2009, 2016)",
+                                "note": "Площадь потери древесного покрова, га. Значения взяты из таблицы на карте.",
+                                "axisLabel": "Площадь, га",
+                                "labels": [
+                                                "2003 г.",
+                                                "2009 г.",
+                                                "2016 г."
+                                ],
+                                "values": [
+                                                0.744,
+                                                0.63,
+                                                0.482
+                                ],
+                                "colors": [
+                                                "#ff00a8",
+                                                "#d90096",
+                                                "#b0007a"
+                                ],
+                                "units": "га",
+                                "approximate": false,
+                                "tooltipNote": "Табличные значения с карты."
+                },
+                "Потеря древесного покрова по данным геопортала Global Forest Watch (2013, 2020, 2021)": {
+                                "title": "Потеря древесного покрова Global Forest Watch (2013, 2020, 2021)",
+                                "note": "Площадь потери древесного покрова, га. Значения взяты из таблицы на карте.",
+                                "axisLabel": "Площадь, га",
+                                "labels": [
+                                                "2013 г.",
+                                                "2020 г.",
+                                                "2021 г."
+                                ],
+                                "values": [
+                                                1.68,
+                                                11.67,
+                                                37.57
+                                ],
+                                "colors": [
+                                                "#ff00a8",
+                                                "#d90096",
+                                                "#b0007a"
+                                ],
+                                "units": "га",
+                                "approximate": false,
+                                "tooltipNote": "Табличные значения с карты."
+                }
+};
+
+            const rasterImage = document.getElementById('rasterImage');
+            const imageModal = document.getElementById('imageModal');
+            const imageModalImg = document.getElementById('imageModalImg');
+            const imageModalCaption = document.getElementById('imageModalCaption');
+            const imageModalClose = document.getElementById('imageModalClose');
+
+            const doughnutBtn = document.getElementById('doughnutBtn');
+            const barBtn = document.getElementById('barBtn');
+            const chartCanvas = document.getElementById('geologyChart');
+            const chartPanelTitle = document.getElementById('chartPanelTitle');
+            const chartPlaceholder = document.getElementById('chartPlaceholder');
+
+            let chartInstance = null;
+            let currentChartType = 'doughnut';
+            let currentDatasetKey = 'Геологическое и тектоническое строение';
+
+            function openImageModal() {
+                if (!imageModal || !imageModalImg || !rasterImage || rasterImage.classList.contains('is-hidden')) return;
+                imageModalImg.src = rasterImage.src;
+                imageModalImg.alt = rasterImage.alt;
+                imageModalCaption.textContent = rasterImage.title.replace(' — нажмите для увеличения', '');
+                imageModal.hidden = false;
+                document.body.classList.add('modal-open');
+            }
+
+            function closeImageModal() {
+                if (!imageModal) return;
+                imageModal.hidden = true;
+                document.body.classList.remove('modal-open');
+                if (imageModalImg) {
+                    imageModalImg.src = '';
+                    imageModalImg.alt = '';
+                }
+            }
+
+            if (rasterImage) {
+                rasterImage.addEventListener('click', openImageModal);
+            }
+
+            if (imageModalClose) {
+                imageModalClose.addEventListener('click', closeImageModal);
+            }
+
+            if (imageModal) {
+                imageModal.addEventListener('click', (event) => {
+                    if (event.target === imageModal) {
+                        closeImageModal();
+                    }
+                });
+            }
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && imageModal && !imageModal.hidden) {
+                    closeImageModal();
+                }
+            });
+
+            function showChartPlaceholder(title) {
+                if (chartInstance) {
+                    chartInstance.destroy();
+                    chartInstance = null;
+                }
+                if (chartCanvas) chartCanvas.hidden = true;
+                if (chartPlaceholder) chartPlaceholder.hidden = false;
+                if (chartPanelTitle) chartPanelTitle.textContent = `${title} (статистика будет добавлена)`;
+            }
+
+            function renderChart(type) {
+                if (!chartCanvas || typeof Chart === 'undefined') return;
+                const dataset = chartDatasets[currentDatasetKey];
+                if (!dataset || !dataset.values || dataset.values.length === 0) {
+                    showChartPlaceholder(currentDatasetKey);
+                    return;
+                }
+
+                const ctx = chartCanvas.getContext('2d');
+                if (!ctx) return;
+
+                if (chartInstance) {
+                    chartInstance.destroy();
+                }
+
+                if (chartPlaceholder) chartPlaceholder.hidden = true;
+                chartCanvas.hidden = false;
+                if (chartPanelTitle) chartPanelTitle.textContent = dataset.title;
+
+                const total = dataset.values.reduce((sum, item) => sum + Number(item), 0);
+
+                chartInstance = new Chart(ctx, {
+                    type,
+                    data: {
+                        labels: dataset.labels,
+                        datasets: [{
+                            data: dataset.values,
+                            backgroundColor: dataset.colors,
+                            borderColor: '#ffffff',
+                            borderWidth: 1,
+                            ...(type === 'bar' ? { borderRadius: 8, barPercentage: 0.72 } : {})
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: type === 'doughnut' ? 'right' : 'top',
+                                labels: {
+                                    font: { size: 11 },
+                                    boxWidth: 12
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: (context) => {
+                                        const value = Number(context.raw);
+                                        const valueText = Number.isInteger(value) ? String(value) : value.toLocaleString('ru-RU', { maximumFractionDigits: 3 });
+                                        const percent = total ? ((value / total) * 100).toFixed(1) : '0.0';
+                                        const units = dataset.units ? ` ${dataset.units}` : '';
+                                        const approximateMark = dataset.approximate ? '≈ ' : '';
+                                        const percentText = dataset.showPercent === false ? '' : ` (${percent}%)`;
+                                        return `${context.label}: ${approximateMark}${valueText}${units}${percentText}`;
+                                    },
+                                    afterBody: () => dataset.tooltipNote || (dataset.approximate ? 'Значения рассчитаны приблизительно по растровой карте.' : '')
+                                }
+                            }
+                        },
+                        scales: type === 'bar' ? {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: dataset.axisLabel || dataset.note || (dataset.units ? `Значение (${dataset.units})` : 'Значение')
+                                }
+                            },
+                            x: {
+                                ticks: {
+                                    maxRotation: 35,
+                                    minRotation: 25,
+                                    autoSkip: true
+                                }
+                            }
+                        } : {}
+                    }
+                });
+            }
+
+            function setChartType(type) {
+                if (currentChartType === type) return;
+                currentChartType = type;
+                doughnutBtn?.classList.toggle('active', type === 'doughnut');
+                barBtn?.classList.toggle('active', type === 'bar');
+                renderChart(type);
+            }
+
+            window.updateDashboardChart = function(title) {
+                currentDatasetKey = title;
+                if (chartDatasets[title]) {
+                    renderChart(currentChartType);
+                } else {
+                    showChartPlaceholder(title);
+                }
+            };
+
+            if (doughnutBtn && barBtn) {
+                doughnutBtn.addEventListener('click', () => setChartType('doughnut'));
+                barBtn.addEventListener('click', () => setChartType('bar'));
+                renderChart(currentChartType);
+            }
+        });
+    </script>
+</body>
+</html>
